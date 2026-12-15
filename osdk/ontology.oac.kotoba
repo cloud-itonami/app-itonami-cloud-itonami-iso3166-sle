@@ -1,0 +1,116 @@
+; Pure Kotoba S-form Companion Ontology for cloud-itonami/app-itonami-cloud-itonami-iso3166-sle
+; Conforms to kotoba/oac/v1 S-form (zero EDN reader tags, Data != Authority).
+; Primary executable OSDK SSOT: osdk/ontology.mts + osdk/runtime.mts
+
+(ontology cloud.itonami.slemarketentrycompliance.ontology
+  (:version 1)
+  (:schema-version "kotoba/oac/v1")
+  (:status :active-companion)
+  (:as-of "2026-12-15")
+  (:authority "cloud-itonami/app-itonami-cloud-itonami-iso3166-sle")
+  (:iri-base "https://itonami.cloud/ns/sle-market-entry-compliance#")
+
+  (class :sle-market-entry-compliance/ProcurementEntity
+    (:extends [:kotoba/Resource])
+    (:implements [:sle-market-entry-compliance/DomainGovernedArtifact])
+    (:primary-key :sle-market-entry-compliance/entityId)
+    (:required [:sle-market-entry-compliance/entityId :sle-market-entry-compliance/officialName :sle-market-entry-compliance/cacRegistrationNumber :sle-market-entry-compliance/nraTinNumber :sle-market-entry-compliance/registrationDate :sle-market-entry-compliance/isActive :sle-market-entry-compliance/evaluationId :sle-market-entry-compliance/governorId])
+    (:invariant "An entity must hold valid CAC registration and NRA TIN before any procurement phase participation is permitted.")
+    (:meaning "Governs the state transitions of a registered procurement entity from initial registration through active participation to deactivation."))
+
+  (class :sle-market-entry-compliance/ProcurementPhase
+    (:extends [:kotoba/Resource])
+    (:implements [:sle-market-entry-compliance/DomainGovernedArtifact])
+    (:primary-key :sle-market-entry-compliance/phaseId)
+    (:required [:sle-market-entry-compliance/phaseId :sle-market-entry-compliance/phaseCode :sle-market-entry-compliance/phaseName :sle-market-entry-compliance/regulatoryReference :sle-market-entry-compliance/startDate :sle-market-entry-compliance/endDate :sle-market-entry-compliance/entityId :sle-market-entry-compliance/provisionId])
+    (:invariant "The marginOfPreferenceRate must always fall within the inclusive range [5.0, 12.0]; eligibilityDetermination must be true before any prefere")
+    (:meaning "Enforces the regulatory-band-bounded (5-12%) margin-of-preference calculation as a discretionary bid-evaluation gate under Section 36 / Regu"))
+
+  (class :sle-market-entry-compliance/BidEvaluationRecord
+    (:extends [:kotoba/Resource])
+    (:implements [:sle-market-entry-compliance/DomainGovernedArtifact])
+    (:primary-key :sle-market-entry-compliance/evaluationId)
+    (:required [:sle-market-entry-compliance/evaluationId :sle-market-entry-compliance/bidderEntityId :sle-market-entry-compliance/baseScore :sle-market-entry-compliance/marginOfPreferenceRate :sle-market-entry-compliance/adjustedScore :sle-market-entry-compliance/eligibilityDetermination :sle-market-entry-compliance/evaluationTimestamp :sle-market-entry-compliance/factId])
+    (:invariant "Each provisionId must be unique across the registry; isAmended provisions must retain their original effectiveDate and record the amendment")
+    (:meaning "Maintains the canonical registry of statute provisions from Sierra Leone legislation relevant to market-entry compliance."))
+
+  (class :sle-market-entry-compliance/StatuteProvision
+    (:extends [:kotoba/Resource])
+    (:implements [:sle-market-entry-compliance/DomainGovernedArtifact])
+    (:primary-key :sle-market-entry-compliance/provisionId)
+    (:required [:sle-market-entry-compliance/provisionId :sle-market-entry-compliance/statuteName :sle-market-entry-compliance/sectionNumber :sle-market-entry-compliance/provisionText :sle-market-entry-compliance/effectiveDate :sle-market-entry-compliance/isAmended])
+    (:invariant "A governor with isOperational=false must not execute any enforcement actions; enforcementScope must be a valid enum value.")
+    (:meaning "Orchestrates enforcement actions across procurement entities and phases under the governor's defined enforcement scope."))
+
+  (class :sle-market-entry-compliance/ComplianceGovernor
+    (:extends [:kotoba/Resource])
+    (:implements [:sle-market-entry-compliance/DomainGovernedArtifact])
+    (:primary-key :sle-market-entry-compliance/governorId)
+    (:required [:sle-market-entry-compliance/governorId :sle-market-entry-compliance/governorName :sle-market-entry-compliance/iso3166Code :sle-market-entry-compliance/enforcementScope :sle-market-entry-compliance/lastEnforcementTimestamp :sle-market-entry-compliance/isOperational])
+    (:invariant "confidenceLevel must be in [0.0, 1.0]; sourceAuthority must be non-empty for every culture fact record.")
+    (:meaning "Tracks the provenance and confidence of cultural/contextual facts used in compliance decision-making."))
+
+  (class :sle-market-entry-compliance/CultureFactRecord
+    (:extends [:kotoba/Resource])
+    (:implements [:sle-market-entry-compliance/DomainGovernedArtifact])
+    (:primary-key :sle-market-entry-compliance/factId)
+    (:required [:sle-market-entry-compliance/factId :sle-market-entry-compliance/factCategory :sle-market-entry-compliance/factDescription :sle-market-entry-compliance/sourceAuthority :sle-market-entry-compliance/confidenceLevel :sle-market-entry-compliance/lastUpdated])
+    (:invariant "Data != Authority; requires VALIDATE_ONLY before execution.")
+    (:meaning "A cultural or contextual fact record used to inform market-entry compliance decisions specific to Sierra Leone's regulatory and social environment."))
+
+  (relation :sle-market-entry-compliance/procurementEntityParticipatesInPhase
+    (:from :sle-market-entry-compliance/ProcurementEntity)
+    (:to :sle-market-entry-compliance/ProcurementPhase)
+    (:foreign-key :sle-market-entry-compliance/entityId))
+
+  (relation :sle-market-entry-compliance/bidEvaluationBelongsToEntity
+    (:from :sle-market-entry-compliance/BidEvaluationRecord)
+    (:to :sle-market-entry-compliance/ProcurementEntity)
+    (:foreign-key :sle-market-entry-compliance/evaluationId))
+
+  (relation :sle-market-entry-compliance/statuteProvisionGovernsPhase
+    (:from :sle-market-entry-compliance/StatuteProvision)
+    (:to :sle-market-entry-compliance/ProcurementPhase)
+    (:foreign-key :sle-market-entry-compliance/provisionId))
+
+  (relation :sle-market-entry-compliance/complianceGovernorOverseesEntity
+    (:from :sle-market-entry-compliance/ComplianceGovernor)
+    (:to :sle-market-entry-compliance/ProcurementEntity)
+    (:foreign-key :sle-market-entry-compliance/governorId))
+
+  (relation :sle-market-entry-compliance/cultureFactInformsEvaluation
+    (:from :sle-market-entry-compliance/CultureFactRecord)
+    (:to :sle-market-entry-compliance/BidEvaluationRecord)
+    (:foreign-key :sle-market-entry-compliance/factId))
+
+  (action :sle-market-entry-compliance/register-procurement-entity
+    (:target :sle-market-entry-compliance/ProcurementEntity)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Registers a new public-sector entity with NPPA, validating CAC registration number and NRA TIN against statutory requirements under the Companies Act 2009 and Public Procurement Ac"))
+
+  (action :sle-market-entry-compliance/evaluate-bid-margin-preference
+    (:target :sle-market-entry-compliance/BidEvaluationRecord)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Applies the regulatory-band-bounded (5-12%) margin-of-preference rate under Public Procurement Act 2016 Section 36 / Regulations 2020 Regulation 75, performing multi-factor eligibi"))
+
+  (action :sle-market-entry-compliance/activate-compliance-governor
+    (:target :sle-market-entry-compliance/ComplianceGovernor)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Activates or reactivates a compliance governor instance for Sierra Leone market-entry enforcement, setting the enforcement scope and initializing the audit ledger."))
+
+  (action :sle-market-entry-compliance/validate-statute-provision
+    (:target :sle-market-entry-compliance/StatuteProvision)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Validates a statute provision against the current version of the referenced statute or regulation, flagging amendments and updating the effective date."))
+
+  (action :sle-market-entry-compliance/update-culture-fact
+    (:target :sle-market-entry-compliance/CultureFactRecord)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Updates or adds a cultural/contextual fact record used in market-entry compliance decision-making, recalculating confidence levels and propagating changes to linked bid evaluations"))
+
+)
